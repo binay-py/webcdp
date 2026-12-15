@@ -33,6 +33,10 @@ Then turn on remote debugging in your browser once: open `brave://inspect/#remot
 npx webcdp relay
 ```
 
+## Try it on Glama
+
+webCDP is listed in the [Glama MCP server directory](https://glama.ai/mcp/servers?query=webcdp), where you can browse its tools and quality score before installing.
+
 ## What Claude gets
 
 | | Tools |
