@@ -167,8 +167,8 @@ def build():
 
 <h2>Questions</h2>
 {faq_html()}"""
-    urls.append(page('/', 'webCDP: let Claude use your real, logged-in browser (Brave, Chrome, Edge)',
-        'Free MCP server that lets Claude Code use your logged-in Brave, Chrome or Edge in hidden background tabs: click, type, upload, mock APIs, cookies, PDFs. No dependencies.',
+    urls.append(page('/', 'webCDP: let Claude use your logged-in Brave, Chrome or Edge',
+        'Free MCP server: Claude Code uses your logged-in Brave, Chrome or Edge in hidden tabs. Click, type, upload, mock APIs, cookies, PDFs. No dependencies.',
         home, [SOFTWARE, faq_ld()]))
 
     brave_steps = [
@@ -177,7 +177,7 @@ def build():
         ("Keep one approved connection", "Run npx webcdp relay and click Allow once when Brave asks."),
         ("Ask Claude to use the browser", "For example: open my analytics dashboard and tell me yesterday's visitors."),
     ]
-    t = 'How to use Claude with Brave browser (Claude in Chrome alternative)'
+    t = 'How to use Claude with Brave (Claude in Chrome alternative)'
     d = 'Claude in Chrome targets Google Chrome. To let Claude Code control Brave, install the free webCDP MCP server and turn on remote debugging. Two-minute setup.'
     body = f"""<h1>How to use Claude with Brave</h1>
 <p class="meta">Updated {TODAY} · 2-minute setup</p>
