@@ -1,0 +1,43 @@
+@title webCDP · real tool calls, real output
+@speed 22
+$ browser_open {"url":"https://news.ycombinator.com"}
+tab 3f0f77: Hacker News
+https://news.ycombinator.com/
+# 1243 ms
+@pause 700
+$ browser_find {"query":"login link"}
+[1] link "login"
+# 27 ms
+@pause 700
+$ browser_eval {"js":"[...document.querySelectorAll('.titleline > a')].slice(0, 3).map(a => a.textContent)"}
+1. GPT-6.3 Astra is a beast at video creation and 3D modeling
+2. Skydive
+3. DeepSeek-v4.1-Flash-1214
+# 8 ms
+@pause 700
+$ browser_control {"action":"emulate","dark":true}
+dark mode (this tab only; reload if the page read it at load)
+# 13 ms
+@pause 700
+$ browser_control {"action":"network","op":"slow3g"}
+network now slow3g
+# 9 ms
+@pause 700
+$ browser_control {"action":"network","op":"off"}
+network back to normal
+# 9 ms
+@pause 700
+$ browser_control {"action":"pdf"}
+saved ~/Downloads/Hacker-News.pdf (258 KB)
+# 170 ms
+@pause 700
+$ browser_screenshot {"width":800}
+(JPEG screenshot, 49 KB)
+# 1736 ms
+@pause 700
+$ browser_close {}
+closed
+# 18 ms
+@pause 700
+✓ all in a hidden tab; the browser window never moved
+@pause 2500

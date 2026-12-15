@@ -1,0 +1,16 @@
+{
+  "name": "webcdp",
+  "version": "1.3.0",
+  "description": "Let Claude (or any MCP client) use your real, logged-in Brave, Chrome or Edge in background tabs, over one DevTools connection. No dependencies.",
+  "type": "module",
+  "bin": { "webcdp": "bin/webcdp.mjs" },
+  "files": ["bin", "scripts", "SKILL.md", "README.md", "LICENSE"],
+  "engines": { "node": ">=22" },
+  "scripts": { "test": "node tests/run.mjs", "test:live": "node tests/mcp-live.mjs" },
+  "keywords": ["mcp", "mcp-server", "claude", "claude-code", "cdp", "chrome-devtools-protocol", "brave", "chrome", "edge", "browser-automation", "ai-agent"],
+  "repository": { "type": "git", "url": "git+https://github.com/binay-py/webcdp.git" },
+  "homepage": "https://github.com/binay-py/webcdp#readme",
+  "bugs": "https://github.com/binay-py/webcdp/issues",
+  "author": "Binay Bhandari",
+  "license": "MIT"
+}
