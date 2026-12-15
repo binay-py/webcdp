@@ -1,6 +1,6 @@
 # webCDP
 
-Let Claude use your real, logged-in browser (Brave, Chrome or Edge) in background tabs, without taking over your screen.
+Let Claude use your real, logged-in browser (Brave, Chrome or Edge) in background tabs, without taking over your screen. Site and guides: [webcdp.binay.codes](https://webcdp.binay.codes).
 
 [![npm](https://img.shields.io/npm/v/webcdp.svg)](https://www.npmjs.com/package/webcdp)
 [![tests](https://github.com/binay-py/webcdp/actions/workflows/test.yml/badge.svg)](https://github.com/binay-py/webcdp/actions/workflows/test.yml)

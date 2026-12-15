@@ -37,7 +37,7 @@
     "type": "git",
     "url": "git+https://github.com/binay-py/webcdp.git"
   },
-  "homepage": "https://github.com/binay-py/webcdp#readme",
+  "homepage": "https://webcdp.binay.codes",
   "bugs": "https://github.com/binay-py/webcdp/issues",
   "author": "Binay Bhandari",
   "license": "MIT",
