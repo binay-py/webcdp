@@ -35,7 +35,12 @@ npx webcdp relay
 
 ## Try it on Glama
 
-webCDP is listed in the [Glama MCP server directory](https://glama.ai/mcp/servers?query=webcdp), where you can browse its tools and quality score before installing.
+<a href="https://glama.ai/mcp/servers/binay-py/webcdp"><img width="380" height="200" src="https://glama.ai/mcp/servers/binay-py/webcdp/badge" alt="webCDP MCP server on Glama"></a>
+
+webCDP is listed in the [Glama MCP server directory](https://glama.ai/mcp/servers/binay-py/webcdp), where you can:
+
+- browse its tools and check its quality score
+- try it online with the [MCP Inspector](https://glama.ai/mcp/inspector)
 
 ## What Claude gets
 
