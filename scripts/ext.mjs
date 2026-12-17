@@ -114,6 +114,8 @@ export async function extensions(cdp, page) {
         fs.writeFileSync(path.join(spot, 'manifest.json'), '{');
         const ticket = await p.eval(`chrome.developerPrivate.reload(${J(placeholder)}, { failQuietly: true, populateErrorForUnpacked: true })`);
         if (!ticket?.retryGuid) throw new Error('the extensions page gave no retry ticket; use its "Load unpacked" button');
+        // Gone before the real one arrives: on Windows both have the same path, so the same id.
+        await cdp.send('Extensions.uninstall', { id: placeholder }); placeholder = null;
         fs.rmSync(spot, { recursive: true });
         fs.symlinkSync(dir, spot, 'junction'); // the browser resolves this, so the extension is registered at its real folder
         loadError = await p.eval(`chrome.developerPrivate.loadUnpacked({ failQuietly: true, populateError: true, retryGuid: ${J(ticket.retryGuid)} }).then(x => x || null, e => ({ error: e.message }))`);
