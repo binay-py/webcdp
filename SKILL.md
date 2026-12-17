@@ -7,6 +7,14 @@ description: "Drive the user's own logged-in Brave/Chrome/Edge over CDP (one con
 
 `scripts/cdp.mjs` is a zero-dependency Node 22+ CDP client. Run it with `node <this-skill-dir>/scripts/cdp.mjs ...`.
 
+## Quick guide (MCP tools)
+1. `browser_open` the page, then `browser_read` once. Act by visible text: `browser_click {"text": "Save"}`, `browser_type {"field": "Email", ...}`.
+2. Trust the answer of an action. It waits for the requests the action started and reports the new text, dialogs, failed requests and page errors, so don't follow it with a `browser_read` or a screenshot.
+3. Several known steps: one `browser_batch`. The same task again and again: a job.
+4. "Where does this come from?": `browser_logs {"kind": "network", "find": "Rs. 12,999"}` gives the request and JSON path, `{"kind": "network", "request": 12}` its payload, headers, response and the code that sent it. Secrets are hidden. The log starts when the tab is attached, so reload the page to see its load.
+5. An extension you built: `browser_extension {"action": "load", "ext": "<folder>", "open": "<url>"}`.
+6. Login, CAPTCHA or a payment: `browser_show` and let the user do it.
+
 ## The one rule: one connection per task
 Modern Chromium browsers (Brave, Chrome 144+, Edge) show an **"Allow remote debugging?"** prompt for EVERY new DevTools connection, with no "always allow". Many small probe scripts = many prompts = an annoyed user.
 - Plan the whole browser task first, then run it as ONE job script (`run job.mjs`) with adaptive steps and full logging.
@@ -41,7 +49,7 @@ node cdp.mjs relay                             # optional: keep one connection o
 `scripts/mcp.mjs` is a zero-dependency MCP server with 25 tools:
 - **Pages:** `browser_open`, `browser_tabs`, `browser_navigate`, `browser_read`, `browser_wait`, `browser_scroll`, `browser_screenshot`, `browser_show`, `browser_close`
 - **Acting:** `browser_click`, `browser_type`, `browser_select` (native and custom dropdowns), `browser_upload`, `browser_key`, `browser_mouse` (hover, double, right, drag, click at a screenshot pixel), `browser_dialog` (alert/confirm/prompt), `browser_download`, `browser_batch` (several steps in one call)
-- **Debugging:** `browser_logs` (console messages and network requests, with response bodies), `browser_viewport` (iPhone, Android, tablet emulation), `browser_record` (MP4 or GIF of the tab, needs ffmpeg), `browser_eval`, `browser_extension`
+- **Debugging:** `browser_logs` (console messages; network requests with payload, headers, response, WebSocket messages and the code that sent them; `find` the request a value came from), `browser_viewport` (iPhone, Android, tablet emulation), `browser_record` (MP4 or GIF of the tab, needs ffmpeg), `browser_eval`, `browser_extension`
 - **Finding and reading cheaply:** `browser_find` takes a purpose ("search bar", "login button", "email field") and returns up to 20 numbered matches without a model call. `browser_read` `mode`: `elements` (no text), `text`, `article` (main content only). Same-origin iframes (LinkedIn's composer, many editors and checkouts) are searched, read, clicked and typed into like the main page.
 - **More mouse and zoom:** `browser_mouse` `triple` selects a paragraph; `browser_screenshot` `region` [x0,y0,x1,y1] enlarges a small area up to 3x for detail.
 - **Control (one tool, `browser_control`):** `block` URL patterns (or images/media/fonts), `mock` an API's response, `network` offline/slow3g/fast3g, `cookies` and `storage` get/set/clear for the current site, `emulate` dark mode, GPS location, time zone, locale, user agent, `pdf` save the page, `job` run a saved job script (default folder `~/.webcdp/jobs`, or `CDP_JOBS`) so a whole recorded task is one call.
@@ -52,11 +60,11 @@ claude mcp add --scope user webcdp -e CDP_BROWSER=brave -- node /path/to/skills/
 - It connects to the browser on the first tool call, not at start-up, and reuses a running relay, so it's one Allow per browser session.
 - `browser_read` returns the page text plus numbered elements (`[12] button "Save"`, shadow DOM included). That costs a few hundred tokens where a screenshot costs well over a thousand, so screenshots are for layout questions only.
 - Target elements by their visible `text` ("Save"), a `ref` from `browser_read`, or a CSS `selector`; fields by `field` (label, placeholder or name). When nothing matches, the error lists similar elements; a covered element names what covers it.
-- Click, type, select, upload, key and mouse actions wait for the page to settle and report what changed: new URL, a dialog that opened (with its buttons numbered), new text. A `browser_read` after each step is rarely needed.
+- Click, type, select, upload, key and mouse actions wait for the page to settle and report what changed: new URL, a dialog that opened (with its buttons numbered), new text, and any request that failed or error the page threw. A `browser_read` after each step is rarely needed.
 - A JS alert/confirm/prompt pauses the page; tools report it instead of hanging, and `browser_dialog` answers it.
 - If the browser or relay restarts, or a tab navigates away, the next call reconnects and retries once, but never repeats an action that already ran.
 - Tabs open hidden (background mode below). `tab` takes any id from `browser_tabs`, including the user's own tabs; those are only detached, never closed.
-- Tests: `node tests/mcp-live.mjs` runs 105 checks against a throwaway headless Chrome/Edge and a local test page; `CDP_LIVE_EXISTING=1 CDP_BROWSER=brave` runs them in your own browser (hidden tabs, local page only).
+- Tests: `node tests/mcp-live.mjs` runs 111 checks against a throwaway headless Chrome/Edge and a local test page; `CDP_LIVE_EXISTING=1 CDP_BROWSER=brave` runs them in your own browser (hidden tabs, local page only).
 
 ## Background mode (default)
 New tabs from `page({ url })` open **hidden**: in a browser window parked off-screen, without taking the user's focus, with focus emulated so sites behave as if watched (animations run, videos play, clicks and screenshots work). The user keeps using the browser and other apps while a job runs. It costs no extra tokens.

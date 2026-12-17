@@ -251,7 +251,7 @@ def build():
 Install: `{INSTALL}`. Then enable remote debugging at brave://inspect/#remote-debugging (or chrome://, edge://). `npx webcdp relay` keeps one approved connection so the browser's "Allow remote debugging?" prompt appears once per browser start.
 
 Key facts:
-- 25 tools: open (hidden), read (text + numbered elements; modes elements/text/article), find by purpose, click, type, select, upload, download, key, scroll, wait, screenshot (page/element/zoomed region), eval, mouse (hover/double/triple/right/drag), dialog, logs (console + network), viewport (phone/tablet), record (MP4/GIF), batch, control (block requests, mock API responses, offline/slow 3G, cookies, local/session storage, emulate dark mode/geolocation/time zone/locale/user agent, PDF, run saved job), show, close, extension (install, reload unpacked extension, read errors).
+- 25 tools: open (hidden), read (text + numbered elements; modes elements/text/article), find by purpose, click, type, select, upload, download, key, scroll, wait, screenshot (page/element/zoomed region), eval, mouse (hover/double/triple/right/drag), dialog, logs (console + network: payload, headers, response, WebSocket messages, calling code, find the request a value came from; secrets hidden), viewport (phone/tablet), record (MP4/GIF), batch, control (block requests, mock API responses, offline/slow 3G, cookies, local/session storage, emulate dark mode/geolocation/time zone/locale/user agent, PDF, run saved job), show, close, extension (install, reload unpacked extension, read errors).
 - Works in shadow DOM and same-origin iframes; actions report what changed.
 - Differences from Claude in Chrome: supports Brave and Edge, hidden tabs, API mocking, cookies, PDF, emulation; but no per-site permission prompt and no in-browser chat panel.
 - Safety: acts as the user on every signed-in site; listens on 127.0.0.1 only; no telemetry.
@@ -264,7 +264,7 @@ Key facts:
 - [webCDP vs Claude in Chrome]({BASE}/compare/claude-in-chrome/)
 
 ## Source
-- [GitHub repository]({REPO}): README, tests (105 live checks)
+- [GitHub repository]({REPO}): README, tests (111 live checks)
 - [npm package]({NPM})
 """)
     (DIST / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'

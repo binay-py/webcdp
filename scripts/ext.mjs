@@ -1,6 +1,7 @@
 // Extension tools for webcdp: list, reload, read errors and watch an unpacked extension folder,
 // all through the browser's own extensions page (chrome://extensions and its developerPrivate API),
 // on the same single DevTools connection as everything else.
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,6 +15,7 @@ export function expandPath(p) {
   if (p === '~' || /^~[\\/]/.test(p)) p = path.join(os.homedir(), p.slice(1));
   return path.resolve(p);
 }
+const realDir = p => { try { return fs.realpathSync.native(expandPath(p)); } catch { return expandPath(p); } };
 const samePath = (a, b) => {
   const n = x => path.resolve(x).replace(/[\\/]+$/, '');
   return process.platform === 'win32' || process.platform === 'darwin' ? n(a).toLowerCase() === n(b).toLowerCase() : n(a) === n(b);
@@ -55,7 +57,7 @@ export async function extensions(cdp, page) {
     page: p,
     async list() {
       const all = await dp('getExtensionsInfo', { includeDisabled: true, includeTerminated: true });
-      return all.map(e => ({ ...e, dir: e.location === 'UNPACKED' ? expandPath(e.prettifiedPath) : '' }));
+      return all.map(e => ({ ...e, dir: e.location === 'UNPACKED' ? realDir(e.prettifiedPath) : '' }));
     },
     // q = extension id, a folder on disk, or part of the name. Unpacked extensions win ties.
     async find(q) {
@@ -63,7 +65,7 @@ export async function extensions(cdp, page) {
       const byId = all.find(e => e.id === q);
       if (byId) return byId;
       if (q && fs.existsSync(q)) {
-        const hit = all.find(e => e.dir && samePath(e.dir, q));
+        const hit = all.find(e => e.dir && samePath(e.dir, realDir(q)));
         if (hit) return hit;
         throw new Error(`no loaded extension comes from ${path.resolve(q)}. Load it first: ext load <folder>`);
       }
@@ -84,6 +86,7 @@ export async function extensions(cdp, page) {
     // Extensions.loadUnpacked alone is forgotten when the browser closes. The extensions page's own Retry button
     // installs for good, and only needs a ticket (retryGuid) for a path that failed to load. So: load a placeholder
     // from a temp folder, break it to get its ticket, point that path at the real folder, and press Retry.
+    // Windows remembers the link instead of the folder behind it, so there the link stays, in ~/.webcdp/extensions.
     async load(dir) {
       dir = expandPath(dir);
       if (!fs.existsSync(dir)) throw new Error(`no such folder: ${dir}`);
@@ -98,10 +101,12 @@ export async function extensions(cdp, page) {
       }
       const devMode = !conf.inDeveloperMode;
       if (old) return { ...await api.reload(old.id), added: false, devMode };
-      const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'webcdp-load-'))), spot = path.join(tmp, 'placeholder');
-      let placeholder, loadError;
+      const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'webcdp-load-')));
+      const keep = process.platform === 'win32' ? path.join(os.homedir(), '.webcdp', 'extensions', `${path.basename(dir)}-${crypto.createHash('sha1').update(dir.toLowerCase()).digest('hex').slice(0, 6)}`) : null;
+      const spot = keep || path.join(tmp, 'placeholder'), unlink = () => { try { if (fs.lstatSync(spot).isSymbolicLink()) fs.unlinkSync(spot); } catch {} }; // the link only, never what it points to
+      let placeholder, loadError, done = false;
       try {
-        fs.mkdirSync(spot);
+        unlink(); fs.mkdirSync(spot, { recursive: true });
         fs.writeFileSync(path.join(spot, 'manifest.json'), J({ manifest_version: 3, name: 'webCDP placeholder', version: '1' }));
         placeholder = (await cdp.send('Extensions.loadUnpacked', { path: spot }).catch(e => {
           throw new Error(`this browser does not allow loading extensions over DevTools (${e.message}). Start it with --remote-debugging-port, or use "Load unpacked" on its extensions page.`);
@@ -112,9 +117,10 @@ export async function extensions(cdp, page) {
         fs.rmSync(spot, { recursive: true });
         fs.symlinkSync(dir, spot, 'junction'); // the browser resolves this, so the extension is registered at its real folder
         loadError = await p.eval(`chrome.developerPrivate.loadUnpacked({ failQuietly: true, populateError: true, retryGuid: ${J(ticket.retryGuid)} }).then(x => x || null, e => ({ error: e.message }))`);
+        done = !loadError;
       } finally {
         if (placeholder) await cdp.send('Extensions.uninstall', { id: placeholder }).catch(() => {});
-        try { if (fs.lstatSync(spot).isSymbolicLink()) fs.unlinkSync(spot); } catch {} // the link only, never what it points to
+        if (!(keep && done)) unlink();
         fs.rmSync(tmp, { recursive: true, force: true });
       }
       if (loadError) return { ok: false, ext: { name: path.basename(dir) }, loadError, devMode };

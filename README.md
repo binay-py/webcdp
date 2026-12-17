@@ -50,7 +50,7 @@ webCDP is listed in the [Glama MCP server directory](https://glama.ai/mcp/server
 | Reading | `browser_read` (text plus numbered elements; modes `elements`, `text`, `article`), `browser_find` ("search bar", "login button": up to 20 matches by purpose), `browser_screenshot` (page, full page, one element, or a zoomed region) |
 | Acting | `browser_click`, `browser_type`, `browser_select` (native and custom dropdowns), `browser_key`, `browser_scroll`, `browser_mouse` (hover, double, triple, right click, drag), `browser_upload` (answers the file picker without showing it), `browser_download`, `browser_dialog` (alert, confirm, prompt) |
 | Waiting and batching | `browser_wait` (for text, or for it to go away), `browser_batch` (several steps in one call) |
-| Debugging | `browser_logs` (console and network, with response bodies), `browser_eval`, `browser_viewport` (iPhone, Android, tablet), `browser_record` (MP4 or GIF), `browser_extension` (install or reload an unpacked extension and read its errors) |
+| Debugging | `browser_logs` (console and network: payload, headers, response, WebSocket messages, the code that sent a request, and which request a value on the page came from), `browser_eval`, `browser_viewport` (iPhone, Android, tablet), `browser_record` (MP4 or GIF), `browser_extension` (install or reload an unpacked extension and read its errors) |
 | Control | `browser_control`: block requests, mock an API response, go offline or slow 3G, read and edit cookies and local storage, fake dark mode, location, time zone, language or user agent, save the page as a PDF, run a saved job |
 
 Elements are targeted by their visible text, so Claude writes `browser_click {"text": "Save"}` instead of guessing CSS selectors. It also looks inside shadow DOM and same-origin iframes. Every action reports what changed (new URL, new text, a dialog that opened), so Claude rarely needs a screenshot to check.
@@ -113,7 +113,7 @@ webCDP can do anything you can do in that browser, as you, on every site you're 
 
 ```
 npm test             # offline checks
-npm run test:live    # 105 checks: a throwaway headless browser and a local test page
+npm run test:live    # 111 checks: a throwaway headless browser and a local test page
 CDP_LIVE_EXISTING=1 CDP_BROWSER=brave npm run test:live   # the same checks in your own browser
 ```
 
