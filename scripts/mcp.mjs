@@ -11,7 +11,7 @@ import path from 'node:path';
 import { connect, page, tabs, waitEvent } from './cdp.mjs';
 import { extensions, formatErrors } from './ext.mjs';
 
-const VERSION = '1.3.2';
+const VERSION = '1.4.0';
 let cdp = null;
 const pages = new Map();     // short id -> page object (tabs this server opened or attached to)
 const owned = new Set();     // short ids of tabs this server opened (closed, not just detached, by browser_close)
@@ -1090,18 +1090,19 @@ ${js}
     },
   },
   browser_extension: {
-    description: "Chrome extensions under development: action list | reload | errors. `ext` is an id, folder or part of the name. reload with tabs:true also reloads the pages its content scripts run on, and returns only new errors.",
-    schema: { action: { type: 'string', enum: ['list', 'reload', 'errors'] }, ext: { type: 'string' }, tabs: { type: 'boolean' } }, required: ['action'],
-    async run({ action, ext, tabs: reloadTabs }) {
+    description: "Chrome extensions under development: action list | load | reload | errors. `ext` is an id, folder or part of the name. load installs an unpacked folder for good (turns developer mode on, no clicks needed) and opens `open` (a URL) in a visible tab. reload with tabs:true also reloads the pages its content scripts run on, and returns only new errors.",
+    schema: { action: { type: 'string', enum: ['list', 'load', 'reload', 'errors'] }, ext: { type: 'string' }, tabs: { type: 'boolean' }, open: { type: 'string' } }, required: ['action'],
+    async run({ action, ext, tabs: reloadTabs, open }) {
       const c = await browser();
       const api = await extensions(c, o => page(c, o));
       try {
         if (action === 'list') return (await api.list()).map(e => `${e.id}  ${e.state === 'ENABLED' ? 'on ' : 'off'}  ${e.location === 'UNPACKED' ? 'unpacked' : 'store'}  ${e.name} ${e.version}${e.dir ? '  ' + e.dir : ''}`).join('\n');
         if (!ext) throw new Error('give ext');
         if (action === 'errors') { const e = await api.find(ext); return formatErrors(await api.info(e.id)) || `no errors for ${e.name}`; }
-        const r = await api.reload(ext, { reloadTabs: !!reloadTabs });
+        const r = action === 'load' ? await api.load(ext) : await api.reload(ext, { reloadTabs: !!reloadTabs });
+        if (action === 'load' && !r.loadError) { if (reloadTabs) r.tabs = await api.reloadTabs(r.ext); if (open) await c.send('Target.createTarget', { url: open }); }
         if (r.loadError) return `${r.ext.name} did not load: ${r.loadError.error}`;
-        return `reloaded ${r.ext.name} ${r.info.version}${r.tabs?.length ? ` and ${r.tabs.length} tab(s)` : ''}\n${formatErrors(r.info) || 'no errors'}`;
+        return `${r.devMode ? 'turned developer mode on\n' : ''}${r.added ? 'installed' : 'reloaded'} ${r.ext.name} ${r.info.version}${r.tabs?.length ? ` and ${r.tabs.length} tab(s)` : ''}\n${formatErrors(r.info) || 'no errors'}`;
       } finally { await api.close().catch(() => {}); }
     },
   },

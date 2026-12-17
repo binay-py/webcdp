@@ -1,6 +1,6 @@
 ---
 name: webcdp
-description: "Drive the user's own logged-in Brave/Chrome/Edge over CDP (one connection, hidden tabs): click, type, upload, download, screenshot, mock network, cookies, PDF. Use for browser tasks that need real sessions, or to reload and debug an unpacked Chrome extension."
+description: "Drive the user's own logged-in Brave/Chrome/Edge over CDP (one connection, hidden tabs): click, type, upload, download, screenshot, mock network, cookies, PDF. Use for browser tasks that need real sessions, or to install, reload and debug an unpacked Chrome extension."
 ---
 
 # webCDP
@@ -38,7 +38,7 @@ node cdp.mjs relay                             # optional: keep one connection o
 - **Safe reruns.** Clicks that change something (Submit, Send, Post, Pay, Delete, Save... and Enter) are wrapped in `once()`. Each one that runs is logged to `<job>.done.json`, and a finished run deletes the log. If a run dies part-way, the next run stops and says which step already went through, instead of submitting twice. Check the site, then `run job.mjs --again` to replay anyway. Wrap any other step in `once('label', () => ...)` by hand.
 
 ## MCP server (browser tools without job scripts)
-`scripts/mcp.mjs` is a zero-dependency MCP server with 23 tools:
+`scripts/mcp.mjs` is a zero-dependency MCP server with 25 tools:
 - **Pages:** `browser_open`, `browser_tabs`, `browser_navigate`, `browser_read`, `browser_wait`, `browser_scroll`, `browser_screenshot`, `browser_show`, `browser_close`
 - **Acting:** `browser_click`, `browser_type`, `browser_select` (native and custom dropdowns), `browser_upload`, `browser_key`, `browser_mouse` (hover, double, right, drag, click at a screenshot pixel), `browser_dialog` (alert/confirm/prompt), `browser_download`, `browser_batch` (several steps in one call)
 - **Debugging:** `browser_logs` (console messages and network requests, with response bodies), `browser_viewport` (iPhone, Android, tablet emulation), `browser_record` (MP4 or GIF of the tab, needs ffmpeg), `browser_eval`, `browser_extension`
@@ -56,7 +56,7 @@ claude mcp add --scope user webcdp -e CDP_BROWSER=brave -- node /path/to/skills/
 - A JS alert/confirm/prompt pauses the page; tools report it instead of hanging, and `browser_dialog` answers it.
 - If the browser or relay restarts, or a tab navigates away, the next call reconnects and retries once, but never repeats an action that already ran.
 - Tabs open hidden (background mode below). `tab` takes any id from `browser_tabs`, including the user's own tabs; those are only detached, never closed.
-- Tests: `node tests/mcp-live.mjs` runs 66 checks against a throwaway headless Chrome/Edge and a local test page; `CDP_LIVE_EXISTING=1 CDP_BROWSER=brave` runs them in your own browser (hidden tabs, local page only).
+- Tests: `node tests/mcp-live.mjs` runs 105 checks against a throwaway headless Chrome/Edge and a local test page; `CDP_LIVE_EXISTING=1 CDP_BROWSER=brave` runs them in your own browser (hidden tabs, local page only).
 
 ## Background mode (default)
 New tabs from `page({ url })` open **hidden**: in a browser window parked off-screen, without taking the user's focus, with focus emulated so sites behave as if watched (animations run, videos play, clicks and screenshots work). The user keeps using the browser and other apps while a job runs. It costs no extra tokens.
@@ -73,13 +73,14 @@ New tabs from `page({ url })` open **hidden**: in a browser window parked off-sc
 Uses the browser's own extensions page, so no extra flags or setup. `<ext>` is the extension's id, its folder, or part of its name (an ambiguous name stops and lists the ids).
 ```
 node cdp.mjs ext list                      # every extension: id, on/off, unpacked/store, folder, error count
+node cdp.mjs ext load <folder> [--open <url>]    # install an unpacked extension for good, no clicks
 node cdp.mjs ext reload <ext> [--tabs]     # reload and print only errors raised since the reload
 node cdp.mjs ext errors <ext> [--clear]    # what the extensions page's Errors button shows
 node cdp.mjs ext watch <ext> [--tabs]      # reload on every save in the folder (Ctrl+C stops)
 ```
 - After editing an unpacked extension, run `ext reload <folder> --tabs` instead of asking the user to click reload. `--tabs` also reloads the open pages its content scripts match, because Chrome doesn't re-inject content scripts into tabs that were already open.
 - Exit code 2 means the reload produced errors or the manifest didn't load; the message shows the file and line.
-- The extension must have been loaded once with "Load unpacked". Chrome has no way to do that first load over DevTools without restarting the browser with special flags.
+- First install: `ext load <folder>`. It turns developer mode on and installs for good (it survives restarts), so never ask the user to click "Load unpacked". `--open <url>` then opens the page to try it on. It needs a browser started with `--remote-debugging-port`; in Allow-prompt mode it may be refused, and the message says so. Only load extensions the user made or asked for.
 - In jobs: `const x = await ext(); const r = await x.reload(dir, { reloadTabs: true }); await x.close();`. `x.list()`, `x.find(q)`, `x.info(id)` and `x.clearErrors(id)` are there too.
 
 ## Writing a job

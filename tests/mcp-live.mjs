@@ -175,6 +175,18 @@ try {
   await check('job list', 'browser_control', { action: 'job', op: 'list' }, r => /hello\.mjs/.test(r.text));
   await check('job run', 'browser_control', { action: 'job', file: 'hello' }, r => /finished/.test(r.text) && /hello job, tabs: \d+/.test(r.text));
 
+  if (!existing) { // installs an extension, so never in the user's own browser
+    const home = fs.realpathSync.native(profile), good = path.join(home, 'my ext'), broken = path.join(home, 'broken ext');
+    for (const d of [good, broken]) fs.mkdirSync(d);
+    const manifest = JSON.stringify({ manifest_version: 3, name: 'Load test', version: '1.0' });
+    fs.writeFileSync(path.join(good, 'manifest.json'), manifest); fs.writeFileSync(path.join(broken, 'manifest.json'), '{ "name": }');
+    await check('extension load', 'browser_extension', { action: 'load', ext: good, open: site + '?opened' }, r => !r.err && /turned developer mode on\ninstalled Load test 1\.0/.test(r.text) && /no errors/.test(r.text));
+    await check('extension load opens the page', 'browser_tabs', {}, r => /\?opened/.test(r.text));
+    await check('extension load again reloads', 'browser_extension', { action: 'load', ext: good }, r => /^reloaded Load test/.test(r.text));
+    await check('extension load, broken manifest', 'browser_extension', { action: 'load', ext: broken }, r => /broken ext did not load: Manifest is not valid JSON/.test(r.text));
+    await check('extension load, no manifest', 'browser_extension', { action: 'load', ext: path.join(profile, 'jobs') }, r => r.err && /no manifest\.json/.test(r.text));
+    await check('extension load leaves no placeholder', 'browser_extension', { action: 'list' }, r => r.text.includes(good) && !/placeholder|broken/i.test(r.text) && fs.readFileSync(path.join(good, 'manifest.json'), 'utf8') === manifest);
+  }
   await check('close', 'browser_close', {}, r => r.text === 'closed');
 } finally {
   mcp.stdin.end(); await sleep(300); mcp.kill();

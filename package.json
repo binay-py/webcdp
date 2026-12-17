@@ -1,6 +1,6 @@
 {
   "name": "webcdp",
-  "version": "1.3.2",
+  "version": "1.4.0",
   "description": "Let Claude (or any MCP client) use your real, logged-in Brave, Chrome or Edge in background tabs, over one DevTools connection. No dependencies.",
   "type": "module",
   "bin": {

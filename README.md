@@ -50,7 +50,7 @@ webCDP is listed in the [Glama MCP server directory](https://glama.ai/mcp/server
 | Reading | `browser_read` (text plus numbered elements; modes `elements`, `text`, `article`), `browser_find` ("search bar", "login button": up to 20 matches by purpose), `browser_screenshot` (page, full page, one element, or a zoomed region) |
 | Acting | `browser_click`, `browser_type`, `browser_select` (native and custom dropdowns), `browser_key`, `browser_scroll`, `browser_mouse` (hover, double, triple, right click, drag), `browser_upload` (answers the file picker without showing it), `browser_download`, `browser_dialog` (alert, confirm, prompt) |
 | Waiting and batching | `browser_wait` (for text, or for it to go away), `browser_batch` (several steps in one call) |
-| Debugging | `browser_logs` (console and network, with response bodies), `browser_eval`, `browser_viewport` (iPhone, Android, tablet), `browser_record` (MP4 or GIF), `browser_extension` (reload an unpacked extension and read its errors) |
+| Debugging | `browser_logs` (console and network, with response bodies), `browser_eval`, `browser_viewport` (iPhone, Android, tablet), `browser_record` (MP4 or GIF), `browser_extension` (install or reload an unpacked extension and read its errors) |
 | Control | `browser_control`: block requests, mock an API response, go offline or slow 3G, read and edit cookies and local storage, fake dark mode, location, time zone, language or user agent, save the page as a PDF, run a saved job |
 
 Elements are targeted by their visible text, so Claude writes `browser_click {"text": "Save"}` instead of guessing CSS selectors. It also looks inside shadow DOM and same-origin iframes. Every action reports what changed (new URL, new text, a dialog that opened), so Claude rarely needs a screenshot to check.
@@ -67,10 +67,16 @@ Read from Claude in Chrome 1.0.112's own tool list. It's a good tool; these are 
 | Cookies and local storage | read, set, clear | no |
 | Save the page as a PDF | yes | no |
 | Fake location, time zone, dark mode, phone screen | yes | resize only |
-| Reload and debug your own Chrome extension | yes | no |
+| Install, reload and debug your own Chrome extension | yes | no |
 | Run a whole saved task in one call | jobs | saved shortcuts |
 | Asks before acting on a new site | **no** | **yes** |
 | Chat panel inside the browser | no | yes |
+
+## Building a Chrome extension
+
+`npx webcdp ext load ./my-extension --open https://example.com` installs an unpacked extension and opens a page to try it on. It turns developer mode on, there's no folder picker to click through, and the extension is still there after a restart. Run it again to reload. From Claude it's `browser_extension {"action": "load", "ext": "./my-extension"}`.
+
+`ext reload` and `ext errors` then show what broke, with the file and line. Installing needs a browser started with `--remote-debugging-port`.
 
 ## Jobs: a whole task in one call
 
@@ -107,7 +113,7 @@ webCDP can do anything you can do in that browser, as you, on every site you're 
 
 ```
 npm test             # offline checks
-npm run test:live    # 97 checks: a throwaway headless browser and a local test page
+npm run test:live    # 105 checks: a throwaway headless browser and a local test page
 CDP_LIVE_EXISTING=1 CDP_BROWSER=brave npm run test:live   # the same checks in your own browser
 ```
 

@@ -65,7 +65,7 @@ export async function extensions(cdp, page) {
       if (q && fs.existsSync(q)) {
         const hit = all.find(e => e.dir && samePath(e.dir, q));
         if (hit) return hit;
-        throw new Error(`no loaded extension comes from ${path.resolve(q)}. Load it once with "Load unpacked" on the extensions page.`);
+        throw new Error(`no loaded extension comes from ${path.resolve(q)}. Load it first: ext load <folder>`);
       }
       const ql = String(q).toLowerCase();
       const exact = all.filter(e => e.name.toLowerCase() === ql);
@@ -79,6 +79,50 @@ export async function extensions(cdp, page) {
       const i = await api.info(id);
       const ids = [...(i.runtimeErrors || []), ...(i.manifestErrors || [])].map(e => e.id);
       if (ids.length) await dp('deleteExtensionErrors', { extensionId: id, errorIds: ids });
+    },
+    // First install of an unpacked folder, without the folder picker; returns the same as reload(), plus added / devMode.
+    // Extensions.loadUnpacked alone is forgotten when the browser closes. The extensions page's own Retry button
+    // installs for good, and only needs a ticket (retryGuid) for a path that failed to load. So: load a placeholder
+    // from a temp folder, break it to get its ticket, point that path at the real folder, and press Retry.
+    async load(dir) {
+      dir = expandPath(dir);
+      if (!fs.existsSync(dir)) throw new Error(`no such folder: ${dir}`);
+      dir = fs.realpathSync.native(dir);
+      const file = path.join(dir, 'manifest.json');
+      if (!fs.existsSync(file)) throw new Error(`no manifest.json in ${dir}`);
+      const old = (await api.list()).find(e => e.dir && samePath(e.dir, dir));
+      const conf = await dp('getProfileConfiguration');
+      if (!conf.inDeveloperMode) {
+        if (conf.isDeveloperModeControlledByPolicy) throw new Error('developer mode is turned off by a policy on this computer');
+        await dp('updateProfileConfiguration', { inDeveloperMode: true });
+      }
+      const devMode = !conf.inDeveloperMode;
+      if (old) return { ...await api.reload(old.id), added: false, devMode };
+      const tmp = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'webcdp-load-'))), spot = path.join(tmp, 'placeholder');
+      let placeholder, loadError;
+      try {
+        fs.mkdirSync(spot);
+        fs.writeFileSync(path.join(spot, 'manifest.json'), J({ manifest_version: 3, name: 'webCDP placeholder', version: '1' }));
+        placeholder = (await cdp.send('Extensions.loadUnpacked', { path: spot }).catch(e => {
+          throw new Error(`this browser does not allow loading extensions over DevTools (${e.message}). Start it with --remote-debugging-port, or use "Load unpacked" on its extensions page.`);
+        })).id;
+        fs.writeFileSync(path.join(spot, 'manifest.json'), '{');
+        const ticket = await p.eval(`chrome.developerPrivate.reload(${J(placeholder)}, { failQuietly: true, populateErrorForUnpacked: true })`);
+        if (!ticket?.retryGuid) throw new Error('the extensions page gave no retry ticket; use its "Load unpacked" button');
+        fs.rmSync(spot, { recursive: true });
+        fs.symlinkSync(dir, spot, 'junction'); // the browser resolves this, so the extension is registered at its real folder
+        loadError = await p.eval(`chrome.developerPrivate.loadUnpacked({ failQuietly: true, populateError: true, retryGuid: ${J(ticket.retryGuid)} }).then(x => x || null, e => ({ error: e.message }))`);
+      } finally {
+        if (placeholder) await cdp.send('Extensions.uninstall', { id: placeholder }).catch(() => {});
+        try { if (fs.lstatSync(spot).isSymbolicLink()) fs.unlinkSync(spot); } catch {} // the link only, never what it points to
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+      if (loadError) return { ok: false, ext: { name: path.basename(dir) }, loadError, devMode };
+      await sleep(800);
+      const ext = (await api.list()).find(e => e.dir && samePath(e.dir, dir));
+      if (!ext) throw new Error('the browser said yes, but the extension is not in its list');
+      const info = await api.info(ext.id);
+      return { ok: !(info.runtimeErrors?.length || info.manifestErrors?.length), ext, info, added: true, devMode };
     },
     // Reload; returns { ok, loadError?, info }. Errors are cleared first, so what's reported is new.
     async reload(q, { reloadTabs = false, settle = 1200 } = {}) {
@@ -122,7 +166,8 @@ export function printReload(r, log = console.log) {
     if (r.loadError.source) log(`  ${(r.loadError.source.beforeHighlight || '').split('\n').pop()}>>${r.loadError.source.highlight || ''}<<${(r.loadError.source.afterHighlight || '').split('\n')[0]}`);
     return;
   }
-  log(`${r.ok ? '✓' : '✗'} reloaded ${r.ext.name} ${r.info.version}${r.tabs?.length ? `, and ${r.tabs.length} tab(s) it runs on` : ''}`);
+  if (r.devMode) log('turned developer mode on');
+  log(`${r.ok ? '✓' : '✗'} ${r.added ? 'installed' : 'reloaded'} ${r.ext.name} ${r.info.version}${r.tabs?.length ? `, and ${r.tabs.length} tab(s) it runs on` : ''}`);
   const errs = formatErrors(r.info);
   if (errs) log(errs);
 }

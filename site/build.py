@@ -217,7 +217,7 @@ def build():
 <li>Uploading files to sites that have no API (store dashboards, video platforms, forms).</li>
 <li>Testing your own site while logged in, with real clicks and console and network logs.</li>
 <li>Reading data from dashboards that block scripted requests.</li>
-<li>Developing Chrome extensions: reload the unpacked extension and read its errors from Claude.</li>
+<li>Developing Chrome extensions: install the unpacked extension without clicking through the folder picker, reload it and read its errors from Claude.</li>
 </ul>
 <h2>Be careful with it</h2>
 <p>Claude acts as you, on every site you're signed in to, and webCDP has no per-site permission prompt. Use it with an MCP client you trust, keep it on your own machine, and ask Claude to confirm before it posts, pays or deletes anything.</p>"""
@@ -229,7 +229,7 @@ def build():
             ("Works with", "Claude Code, Claude Desktop, any MCP client", "Claude in the browser side panel, Claude Code"),
             ("Mock API responses, block requests, slow or offline network", "Yes", "No"), ("Cookies and local storage", "Read, set, clear", "No"),
             ("Save page as PDF", "Yes", "No"), ("Fake location, time zone, dark mode, phone screen", "Yes", "Window resize"),
-            ("Reload and debug your own extension", "Yes", "No"), ("Saved multi-step tasks", "Jobs (scripts) and recording", "Shortcuts"),
+            ("Install, reload and debug your own extension", "Yes", "No"), ("Saved multi-step tasks", "Jobs (scripts) and recording", "Shortcuts"),
             ("Asks before acting on a new site", "No", "Yes"), ("Chat panel in the browser", "No", "Yes"), ("Made by", "Binay Bhandari (open source, MIT)", "Anthropic")]
     body = f"""<h1>webCDP vs Claude in Chrome</h1>
 <p class="meta">Updated {TODAY} · compared with Claude in Chrome 1.0.112</p>
@@ -251,7 +251,7 @@ def build():
 Install: `{INSTALL}`. Then enable remote debugging at brave://inspect/#remote-debugging (or chrome://, edge://). `npx webcdp relay` keeps one approved connection so the browser's "Allow remote debugging?" prompt appears once per browser start.
 
 Key facts:
-- 25 tools: open (hidden), read (text + numbered elements; modes elements/text/article), find by purpose, click, type, select, upload, download, key, scroll, wait, screenshot (page/element/zoomed region), eval, mouse (hover/double/triple/right/drag), dialog, logs (console + network), viewport (phone/tablet), record (MP4/GIF), batch, control (block requests, mock API responses, offline/slow 3G, cookies, local/session storage, emulate dark mode/geolocation/time zone/locale/user agent, PDF, run saved job), show, close, extension (reload unpacked extension, read errors).
+- 25 tools: open (hidden), read (text + numbered elements; modes elements/text/article), find by purpose, click, type, select, upload, download, key, scroll, wait, screenshot (page/element/zoomed region), eval, mouse (hover/double/triple/right/drag), dialog, logs (console + network), viewport (phone/tablet), record (MP4/GIF), batch, control (block requests, mock API responses, offline/slow 3G, cookies, local/session storage, emulate dark mode/geolocation/time zone/locale/user agent, PDF, run saved job), show, close, extension (install, reload unpacked extension, read errors).
 - Works in shadow DOM and same-origin iframes; actions report what changed.
 - Differences from Claude in Chrome: supports Brave and Edge, hidden tabs, API mocking, cookies, PDF, emulation; but no per-site permission prompt and no in-browser chat panel.
 - Safety: acts as the user on every signed-in site; listens on 127.0.0.1 only; no telemetry.
@@ -264,7 +264,7 @@ Key facts:
 - [webCDP vs Claude in Chrome]({BASE}/compare/claude-in-chrome/)
 
 ## Source
-- [GitHub repository]({REPO}): README, tests (97 live checks)
+- [GitHub repository]({REPO}): README, tests (105 live checks)
 - [npm package]({NPM})
 """)
     (DIST / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'
